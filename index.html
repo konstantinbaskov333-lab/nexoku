@@ -97,7 +97,7 @@ button[hidden]{display:none}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <script>
 const SB_URL='https://zkskiahadywunhxewejr.supabase.co',SB_KEY='sb_publishable_3j07VwK2ZzKQfN9gUj_k8Q_k4PFSLj8',BLOB=SB_URL+'/storage/v1/object/public/img/';
-const sb=supabase.createClient(SB_URL,SB_KEY);let SES=null;
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY):null;let SES=null;
 const parts=p=>{const a=p.split('/');return{parent:a.slice(0,-1).join('/'),id:a[a.length-1]}};
 const snap=r=>({docs:r.map(x=>({id:x.id,data:()=>x.data}))});
 async function rows(parent){const{data,error}=await sb.from('docs').select('id,data').eq('parent',parent);if(error)throw error;return data}
@@ -109,9 +109,9 @@ function Q(coll,f,ord,lim){const q={where:(a,o,v)=>Q(coll,(f||[]).concat([[a,v]]
 function D(path){const{parent,id}=parts(path);const get=async()=>{const{data,error}=await sb.from('docs').select('data').eq('parent',parent).eq('id',id).maybeSingle();if(error)throw error;return{exists:!!data,id,data:()=>data?data.data:undefined}};
  return{get,async set(d){const{error}=await sb.from('docs').upsert({parent,id,data:d});if(error)throw error},async delete(){const{error}=await sb.from('docs').delete().eq('parent',parent).eq('id',id);if(error)throw error},onSnapshot:(ok,err)=>live(parent,get,ok,err)}}
 window.claude={use:async n=>{
- if(n==='db')return{collection:c=>Q(c),doc:p=>D(p)};
- if(n==='user'){const{data}=await sb.auth.getSession();SES=data.session;if(!SES)return null;return{id:async()=>SES.user.id,isOwner:async()=>{const{data}=await sb.from('owners').select('uid').maybeSingle();return!!data}}}
- if(n==='assets')return{upload:async f=>{const id=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');const{error}=await sb.storage.from('img').upload(id,f,{contentType:f.type});if(error)throw error;return{id}}};
+ if(n==='db')return sb?{collection:c=>Q(c),doc:p=>D(p)}:null;
+ if(n==='user'){if(!sb)return null;const{data}=await sb.auth.getSession();SES=data.session;if(!SES)return null;return{id:async()=>SES.user.id,isOwner:async()=>{const{data}=await sb.from('owners').select('uid').maybeSingle();return!!data}}}
+ if(n==='assets')return sb?{upload:async f=>{const id=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');const{error}=await sb.storage.from('img').upload(id,f,{contentType:f.type});if(error)throw error;return{id}}}:null;
  return null}};
 </script>
 <script>
