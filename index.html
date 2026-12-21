@@ -157,8 +157,8 @@ demo('gpt','svc','Автоматизация задач с ChatGPT','Настр�
 demo('cl','prm','Готовые инструкции для Claude: работа с текстом','Набор системных промптов для статей, писем и редактуры.',600,'TextLab',4.7,58,15),
 demo('cl','svc','Научу работать с Claude за час','Практика на ваших задачах, записи и шпаргалка.',1200,'AIMentor',4.9,29,28)
 ];
-let live=[],db=null,assets=null,q='',cat='all',sort='new',grp='all',S={},owner=false,uid=null,prof=null,msgs=[],threads=[],news=[],dm=null,tun=null,tid=null,wal={bal:0,tx:[]};
-const all=()=>DEMO.concat(live).sort((a,b)=>b.t-a.t);
+let listingLive=[],db=null,assets=null,q='',cat='all',sort='new',grp='all',S={},owner=false,uid=null,prof=null,msgs=[],threads=[],news=[],dm=null,tun=null,tid=null,wal={bal:0,tx:[]};
+const all=()=>DEMO.concat(listingLive).sort((a,b)=>b.t-a.t);
 const money=n=>(Number(n)||0).toLocaleString('ru-RU')+' ₽';
 const okImg=l=>/^[0-9a-f]{32}$/.test(l.img||'');
 const pic=(l,big)=>okImg(l)?`<img src="${BLOB}${l.img}" alt="" loading="lazy">`:cv(G[l.game],l.id,big);
@@ -193,7 +193,7 @@ async function saveAdm(){const e=$('#ae');if(!owner||!db)return;e.textContent='�
   await db.doc('settings/site').set(n);S=n;applyS();view();close();toast('Сохранено')}
  catch(x){e.textContent=x.message==='big'?'Файл больше 5 МБ.':'Не удалось сохранить. Откройте сайт под аккаунтом владельца.'}}
 async function rmBanner(id){if(!owner||!db)return;S.products=S.products||{};S.products[id]=Object.assign({},S.products[id],{banner:''});try{await db.doc('settings/site').set(S);applyS();view();admin()}catch(x){toast('Не удалось убрать баннер')}}
-async function delListing(id){const l=live.find(x=>x.id===id);if(!l||!db||!(owner||l.uid===uid))return;try{const it=Object.assign({},lst[l.uid]);delete it[id];await db.doc('listings/'+l.uid).set({items:it});close();toast('Объявление удалено')}catch(x){toast('Не удалось удалить')}}
+async function delListing(id){const l=listingLive.find(x=>x.id===id);if(!l||!db||!(owner||l.uid===uid))return;try{const it=Object.assign({},lst[l.uid]);delete it[id];await db.doc('listings/'+l.uid).set({items:it});close();toast('Объявление удалено')}catch(x){toast('Не удалось удалить')}}
 function goNav(k){cat='all';sort='new';if(!k){q='';$('#q').value=''}location.hash=k;view()}
 function renderNav(h){const T=[['','Главная','M4 11l8-7 8 7v9h-5v-6H9v6H4z'],['news','Новости','M5 4h11a2 2 0 012 2v13H7a2 2 0 01-2-2zM18 8h2v9a2 2 0 01-2 2M8 8h6M8 12h6'],['chats','Чаты','M4 5h16v11H10l-6 4z'],['me','Профиль','M12 4a4 4 0 100 8 4 4 0 000-8zM4 21c1-5 15-5 16 0']];const cur=['news','chats','me'].includes(h)?h:'';
  $('#nav').innerHTML=T.map(t=>`<button data-nav="${t[0]}" class="${t[0]===cur?'on':''}" aria-label="${t[1]}"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${t[2]}"/></svg><span>${t[1]}</span></button>`).join('')}
@@ -310,7 +310,7 @@ async function post(){const e=$('#fe'),t=$('#ft').value.trim(),d=$('#fd').value.
  const l={game:$('#fg').value,cat:$('#fc').value,title:t,desc:d||'Без описания.',price:p,seller:s,rate:0,sales:0,t:Date.now(),uid:uid||''};
  const id='l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  try{if(f&&assets){e.textContent='Загружаю фото…';l.img=(await assets.upload(f)).id}
-  if(db){if(!uid)throw 0;await db.doc('listings/'+uid).set({items:Object.assign({},lst[uid]||{},{[id]:l})})}else{live.push({...l,id})}
+  if(db){if(!uid)throw 0;await db.doc('listings/'+uid).set({items:Object.assign({},lst[uid]||{},{[id]:l})})}else{listingLive.push({...l,id})}
   close();toast('Объявление опубликовано');const same=location.hash==='#g-'+l.game;location.hash='g-'+l.game;if(same||!db)view()}
  catch(x){e.textContent='Не удалось сохранить. Возможно, у вас нет прав добавлять объявления.'}}
 document.addEventListener('click',e=>{
@@ -371,7 +371,7 @@ view();
  if((owner||mod)&&!thSub){thSub=1;db.collection('support').orderBy('t','desc').onSnapshot(x=>{threads=x.docs.map(d=>({id:d.id,...d.data()}));if(dm==='list')suppList()},()=>{})}
  if(mod&&!owner&&!pSub){pSub=1;db.collection('profiles').onSnapshot(x=>{profs=x.docs.map(d=>d.data()).sort((a,b)=>b.t-a.t)},()=>{})}
  if(location.hash==='#me')meView($('#view'),1);renderMsgs()},()=>{});db.doc('settings/site').onSnapshot(s=>{S=s.exists?(s.data()||{}):{};applyS();view()},()=>{});
- db.collection('listings').onSnapshot(s=>{lst={};s.docs.forEach(d=>lst[d.id]=d.data().items||{});live=s.docs.flatMap(d=>Object.entries(d.data().items||{}).map(([k,v])=>({...v,id:k,uid:d.id}))).filter(l=>G[l.game]&&CATS[l.cat]);view()},()=>{})}catch(x){db=null}})();
+ db.collection('listings').onSnapshot(s=>{lst={};s.docs.forEach(d=>lst[d.id]=d.data().items||{});listingLive=s.docs.flatMap(d=>Object.entries(d.data().items||{}).map(([k,v])=>({...v,id:k,uid:d.id}))).filter(l=>G[l.game]&&CATS[l.cat]);view()},()=>{})}catch(x){db=null}})();
 
 const myLogin=()=>((SES&&SES.user.email)||'').split('@')[0];
 function authView(v){const reg=atab==='up';v.innerHTML=`<span id="pn" hidden></span><h2>${reg?'Регистрация':'Вход'}</h2><div class="chips"><button class="chip ${reg?'':'on'}" data-at="in">Вход</button><button class="chip ${reg?'on':''}" data-at="up">Регистрация</button></div><div class="nw"><label for="rl">Логин (латиница, цифры, _)</label><input class="q" id="rl" maxlength="20" autocomplete="username" style="width:100%">${reg?`<label for="rn">Имя на сайте</label><input class="q" id="rn" maxlength="30" style="width:100%"><label for="ra">О себе</label><textarea class="q" id="ra" maxlength="200" style="width:100%;min-height:70px"></textarea>`:''}<label for="rp">Пароль${reg?' (от 6 символов)':''}</label><input class="q" id="rp" type="password" autocomplete="${reg?'new-password':'current-password'}" style="width:100%">${reg?'<label for="rp2">Повторите пароль</label><input class="q" id="rp2" type="password" style="width:100%">':''}<div class="err" id="re"></div><button class="btn" data-a="${reg?'signup':'signin'}" style="margin-top:10px">${reg?'Зарегистрироваться':'Войти'}</button></div>`}
